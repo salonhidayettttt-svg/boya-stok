@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salon Hidayet - Boya Stok Takip Sistemi</title>
+    <style>
+        :root {
+            --primary: #1e293b;
+            --accent: #d97706;
+            --accent-hover: #b45309;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #334155;
+            --border: #e2e8f0;
+            --success: #16a34a;
+            --danger: #dc2626;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--bg); color: var(--text); padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+
+        /* Header */
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 20px 25px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        header h1 { font-size: 1.6rem; letter-spacing: 0.5px; }
+        header h1 span { color: var(--accent); }
+        .backup-btns button {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.2);
+            padding: 8px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            margin-left: 5px;
+            transition: 0.2s;
+        }
+        .backup-btns button:hover { background: var(--accent); border-color: var(--accent); }
+
+        /* Dashboard Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .stat-card h3 { font-size: 0.85rem; color: #64748b; text-transform: uppercase; margin-bottom: 8px; }
+        .stat-card .value { font-size: 1.8rem; font-weight: bold; color: var(--primary); }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
+        .tab-btn {
+            padding: 10px 20px;
+            border: none;
+            background: #e2e8f0;
+            color: var(--text);
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        .tab-btn.active { background: var(--primary); color: white; }
+
+        /* Main Grid */
+        .panel-section { display: none; }
+        .panel-section.active { display: block; }
+
+        .grid-2 { display: grid; grid-template-columns: 350px 1fr; gap: 20px; }
+        @media (max-width: 850px) { .grid-2 { grid-template-columns: 1fr; } }
+
+        /* Forms & Cards */
+        .card {
+            background: var(--card);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+        .card h2 { font-size: 1.15rem; margin-bottom: 15px; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+        .btn {
+            width: 100%;
+            padding: 11px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: 0.2s;
+        }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-primary:hover { background: var(--accent-hover); }
+        .btn-dark { background: var(--primary); color: white; }
+
+        /* Filters */
+        .filter-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .filter-bar input, .filter-bar select {
+            padding: 9px 12px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        /* Tables */
+        .table-responsive { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 12px 15px; border-bottom: 1px solid var(--border); }
+        th { background: #f1f5f9; font-size: 0.85rem; text-transform: uppercase; color: #475569; }
+        tr:hover { background: #f8fafc; }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        .badge-ok { background: #dcfce7; color: var(--success); }
+        .badge-low { background: #fee2e2; color: var(--danger); }
+        .badge-in { background: #dcfce7; color: var(--success); }
+        .badge-out { background: #fee2e2; color: var(--danger); }
+
+        /* Action Buttons in Table */
+        .stock-actions { display: flex; align-items: center; gap: 6px; }
+        .btn-sm {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            color: white;
+            font-size: 0.9rem;
+        }
+        .btn-minus { background: var(--danger); }
+        .btn-plus { background: var(--success); }
+        .btn-del { background: #94a3b8; font-size: 0.75rem; padding: 5px 8px; }
+        .btn-del:hover { background: #64748b; }
+
+        /* Brand Summary Pills */
+        .brand-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
+        .brand-pill {
+            background: #f1f5f9;
+            border: 1px solid var(--border);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        .brand-pill strong { color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div>
+            <h1>SALON <span>HİDAYET</span></h1>
+            <small style="color: #94a3b8;">Profesyonel Boya Stok & Aylık Raporlama Paneli</small>
+        </div>
+        <div class="backup-btns">
+            <button onclick="exportData()">💾 Yedek İndir</button>
+            <button onclick="document.getElementById('importFile').click()">📂 Yedek Yükle</button>
+            <input type="file" id="importFile" style="display:none" accept=".json" onchange="importData(event)">
+        </div>
+    </header>
+
+    <!-- Genel Özet Kartları -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>Toplam Tüp Boya Stoğu</h3>
+            <div class="value" id="totalStockCount">0</div>
+        </div>
+        <div class="stat-card">
+            <h3>Kayıtlı Marka Sayısı</h3>
+            <div class="value" id="totalBrandCount">0</div>
+        </div>
+        <div class="stat-card">
+            <h3>Bu Ay Eklenen (Giriş)</h3>
+            <div class="value" style="color: var(--success);" id="monthlyInCount">+0</div>
+        </div>
+        <div class="stat-card">
+            <h3>Bu Ay Kullanılan (Çıkış)</h3>
+            <div class="value" style="color: var(--danger);" id="monthlyOutCount">-0</div>
+        </div>
+    </div>
+
+    <!-- Sekmeler -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('stok')">📦 Güncel Stok & İşlemler</button>
+        <button class="tab-btn" onclick="switchTab('rapor')">📊 Aylık Giriş/Çıkış Raporu</button>
+        <button class="tab-btn" onclick="switchTab('marka')">🏷️ Marka Özeti & Yönetimi</button>
+    </div>
+
+    <!-- SEKME 1: GÜNCEL STOK -->
+    <div id="tab-stok" class="panel-section active">
+        <div class="grid-2">
+            <!-- Sol Panel: Yeni Boya / Marka Ekleme -->
+            <div>
+                <div class="card">
+                    <h2>🎨 Yeni Boya Numarası Ekle</h2>
+                    <form id="addPaintForm">
+                        <div class="form-group">
+                            <label>Boya Markası Seçin</label>
+                            <select id="paintBrandSelect" required></select>
+                        </div>
+                        <div class="form-group">
+                            <label>Boya Numarası (Örn: 7.1, 8.0, 9.11)</label>
+                            <input type="text" id="paintCode" placeholder="Örn: 7.1" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Renk Açıklaması (İsteğe bağlı)</label>
+                            <input type="text" id="paintName" placeholder="Örn: Küllü Kumral">
+                        </div>
+                        <div class="form-group">
+                            <label>Başlangıç Adedi (Tüp)</label>
+                            <input type="number" id="paintQty" min="1" value="1" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">+ Stoğa Ekle</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h2>➕ Hızlı Yeni Marka Ekle</h2>
+                    <form id="quickBrandForm">
+                        <div class="form-group">
+                            <label>Marka Adı (Örn: Igora, Majirel, Wella)</label>
+                            <input type="text" id="newBrandName" placeholder="Marka adını yazın..." required>
+                        </div>
+                        <button type="submit" class="btn btn-dark">Markayı Kaydet</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Sağ Panel: Stok Listesi -->
+            <div class="card">
+                <h2>📋 Mevcut Boya Stok Listesi</h2>
+                
+                <!-- Marka Bazlı Hızlı Özet -->
+                <div class="brand-pills" id="brandSummaryPills"></div>
+
+                <!-- Filtreleme -->
+                <div class="filter-bar">
+                    <select id="filterBrand" onchange="renderStockTable()">
+                        <option value="ALL">Tüm Markalar</option>
+                    </select>
+                    <input type="text" id="searchInput" onkeyup="renderStockTable()" placeholder="Numara veya renk ara (Örn: 7.1)...">
+                    <select id="filterStatus" onchange="renderStockTable()">
+                        <option value="ALL">Tüm Stok Durumları</option>
+                        <option value="LOW">Kritik Stok (2 ve altı)</option>
+                        <option value="ZERO">Tükenenler (0 Adet)</option>
+                    </select>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Marka</th>
+                                <th>Numara</th>
+                                <th>Renk Adı</th>
+                                <th>Mevcut Adet</th>
+                                <th>Günlük Ekle / Eksilt</th>
+                                <th>İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stockTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEKME 2: AYLIK RAPOR -->
+    <div id="tab-rapor" class="panel-section">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px;">
+                <h2 style="border:none; margin:0; padding:0;">📊 Aylık Hareket & Tüketim Raporu</h2>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <label style="font-weight: 600;">Ay Seçin:</label>
+                    <input type="month" id="reportMonthPicker" onchange="renderReport()" style="padding: 8px; border: 1px solid var(--border); border-radius: 6px;">
+                </div>
+            </div>
+
+            <!-- Seçili Ay Özet Kutuları -->
+            <div class="stats-grid" style="margin-top: 15px;">
+                <div class="stat-card" style="background: #f0fdf4;">
+                    <h3>Seçili Ayda Eklenen Toplam</h3>
+                    <div class="value" style="color: var(--success);" id="repInTotal">0 Tüp</div>
+                </div>
+                <div class="stat-card" style="background: #fef2f2;">
+                    <h3>Seçili Ayda Eksiltilen (Kullanılan)</h3>
+                    <div class="value" style="color: var(--danger);" id="repOutTotal">0 Tüp</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Net Stok Değişimi</h3>
+                    <div class="value" id="repNetTotal">0 Tüp</div>
+                </div>
+            </div>
+
+            <h3 style="margin: 20px 0 10px 0; font-size: 1rem;">Numara Bazlı Aylık Özet (Hangi Boyadan Ne Kadar Girdi/Çıktı?)</h3>
+            <div class="table-responsive" style="margin-bottom: 25px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Marka</th>
+                            <th>Numara</th>
+                            <th>Renk</th>
+                            <th>Ay İçi Eklenen (+)</th>
+                            <th>Ay İçi Kullanılan (-)</th>
+                            <th>Güncel Kalan Stok</th>
+                        </tr>
+                    </thead>
+                    <tbody id="monthlySummaryBody"></tbody>
+                </table>
+            </div>
+
+            <h3 style="margin: 20px 0 10px 0; font-size: 1rem;">Günlük İşlem Geçmişi (Detaylı Döküm)</h3>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Tarih & Saat</th>
+                            <th>İşlem Türü</th>
+                            <th>Marka</th>
+                            <th>Numara</th>
+                            <th>Adet</th>
+                            <th>Açıklama</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionLogBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEKME 3: MARKA YÖNETİMİ -->
+    <div id="tab-marka" class="panel-section">
+        <div class="card">
+            <h2>🏷️ Marka Bazlı Stok Dağılımı</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Marka Adı</th>
+                            <th>Çeşit (Numara) Sayısı</th>
+                            <th>Toplam Tüp Stoğu</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody id="brandTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Varsayılan Başlangıç Verileri
+    const defaultData = {
+        brands: ["Igora Royal", "L'Oréal Majirel", "Wella Koleston", "Schwarzkopf Essensity"],
+        paints: [
+            { id: 1, brand: "Igora Royal", code: "7.1", name: "Orta Kumral Küllü", qty: 6 },
+            { id: 2, brand: "Igora Royal", code: "8.0", name: "Açık Kumral Doğal", qty: 2 },
+            { id: 3, brand: "L'Oréal Majirel", code: "9.1", name: "Sarı Küllü", qty: 5 }
+        ],
+        logs: []
+    };
+
+    // Veriyi LocalStorage'dan Yükle
+    let appData = JSON.parse(localStorage.getItem('salonHidayetStok')) || defaultData;
+
+    function saveData() {
+        localStorage.setItem('salonHidayetStok', JSON.stringify(appData));
+        updateAllUI();
+    }
+
+    // Sekme Değiştirme
+    function switchTab(tabName) {
+        document.querySelectorAll('.panel-section').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById('tab-' + tabName).classList.add('active');
+        event.target.classList.add('active');
+        if(tabName === 'rapor') renderReport();
+    }
+
+    // Yeni Marka Ekleme
+    document.getElementById('quickBrandForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const brandName = document.getElementById('newBrandName').value.trim();
+        if (!brandName) return;
+
+        if (appData.brands.some(b => b.toLowerCase() === brandName.toLowerCase())) {
+            alert("Bu marka zaten kayıtlı!");
+            return;
+        }
+        appData.brands.push(brandName);
+        document.getElementById('newBrandName').value = '';
+        saveData();
+        alert(`"${brandName}" markası eklendi.`);
+    });
+
+    // Yeni Boya Ekleme veya Var Olana İlave Etme
+    document.getElementById('addPaintForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const brand = document.getElementById('paintBrandSelect').value;
+        const code = document.getElementById('paintCode').value.trim();
+        const name = document.getElementById('paintName').value.trim() || '-';
+        const qty = parseInt(document.getElementById('paintQty').value);
+
+        if (!brand || !code || qty <= 0) return;
+
+        // Aynı marka ve numarada boya var mı kontrol et
+        let existing = appData.paints.find(p => p.brand === brand && p.code.toLowerCase() === code.toLowerCase());
+
+        if (existing) {
+            existing.qty += qty;
+            if (name !== '-') existing.name = name;
+            addLog('IN', brand, existing.code, existing.name, qty, 'Toplu stok girişi');
+        } else {
+            const newPaint = {
+                id: Date.now(),
+                brand: brand,
+                code: code,
+                name: name,
+                qty: qty
+            };
+            appData.paints.push(newPaint);
+            addLog('IN', brand, code, name, qty, 'Yeni numara açılışı');
+        }
+
+        document.getElementById('paintCode').value = '';
+        document.getElementById('paintName').value = '';
+        document.getElementById('paintQty').value = 1;
+        saveData();
+    });
+
+    // Günlük +1 / -1 veya Özel Adet Güncelleme
+    function changeStock(id, delta) {
+        const paint = appData.paints.find(p => p.id === id);
+        if (!paint) return;
+
+        if (paint.qty + delta < 0) {
+            alert("Stok 0'ın altına düşemez!");
+            return;
+        }
+
+        paint.qty += delta;
+        const type = delta > 0 ? 'IN' : 'OUT';
+        const note = delta > 0 ? 'Günlük stok ekleme' : 'Salonda kullanım (Eksiltme)';
+        addLog(type, paint.brand, paint.code, paint.name, Math.abs(delta), note);
+        saveData();
+    }
+
+    // Boya Kaydını Silme
+    function deletePaint(id) {
+        if (!confirm("Bu boya numarasını listeden tamamen silmek istediğinize emin misiniz?")) return;
+        appData.paints = appData.paints.filter(p => p.id !== id);
+        saveData();
+    }
+
+    // Marka Silme
+    function deleteBrand(brandName) {
+        const hasPaints = appData.paints.some(p => p.brand === brandName);
+        if (hasPaints) {
+            alert("Bu markaya ait kayıtlı boyalar var. Önce o boyaları silmelisiniz.");
+            return;
+        }
+        if (!confirm(`"${brandName}" markasını silmek istediğinize emin misiniz?`)) return;
+        appData.brands = appData.brands.filter(b => b !== brandName);
+        saveData();
+    }
+
+    // Hareket Logu Kaydetme
+    function addLog(type, brand, code, name, qty, note) {
+        const now = new Date();
+        const yearMonth = now.toISOString().slice(0, 7); // YYYY-MM
+        appData.logs.unshift({
+            id: Date.now() + Math.random(),
+            date: now.toLocaleString('tr-TR'),
+            yearMonth: yearMonth,
+            type: type, // 'IN' veya 'OUT'
+            brand: brand,
+            code: code,
+            name: name,
+            qty: qty,
+            note: note
+        });
+    }
+
+    // Tüm Arayüzü Güncelle
+    function updateAllUI() {
+        // Select kutularını doldur
+        const brandSelect = document.getElementById('paintBrandSelect');
+        const filterBrand = document.getElementById('filterBrand');
+        const currentFilter = filterBrand.value;
+
+        brandSelect.innerHTML = '';
+        filterBrand.innerHTML = '<option value="ALL">Tüm Markalar</option>';
+
+        appData.brands.sort().forEach(b => {
+            brandSelect.innerHTML += `<option value="${b}">${b}</option>`;
+            filterBrand.innerHTML += `<option value="${b}">${b}</option>`;
+        });
+        filterBrand.value = currentFilter || 'ALL';
+
+        // Üst İstatistikler
+        const totalTubes = appData.paints.reduce((sum, p) => sum + p.qty, 0);
+        document.getElementById('totalStockCount').innerText = totalTubes + ' Tüp';
+        document.getElementById('totalBrandCount').innerText = appData.brands.length;
+
+        const currentMonth = new Date().toISOString().slice(0, 7);
+        const thisMonthLogs = appData.logs.filter(l => l.yearMonth === currentMonth);
+        const mIn = thisMonthLogs.filter(l => l.type === 'IN').reduce((s, l) => s + l.qty, 0);
+        const mOut = thisMonthLogs.filter(l => l.type === 'OUT').reduce((s, l) => s + l.qty, 0);
+
+        document.getElementById('monthlyInCount').innerText = '+' + mIn;
+        document.getElementById('monthlyOutCount').innerText = '-' + mOut;
+
+        renderBrandPills();
+        renderStockTable();
+        renderBrandTable();
+    }
+
+    // Marka Özet Hapları
+    function renderBrandPills() {
+        const container = document.getElementById('brandSummaryPills');
+        container.innerHTML = '';
+        appData.brands.forEach(brand => {
+            const count = appData.paints
+                .filter(p => p.brand === brand)
+                .reduce((sum, p) => sum + p.qty, 0);
+            container.innerHTML += `<div class="brand-pill">${brand}: <strong>${count} adet</strong></div>`;
+        });
+    }
+
+    // Stok Tablosunu Çiz
+    function renderStockTable() {
+        const tbody = document.getElementById('stockTableBody');
+        const brandFilter = document.getElementById('filterBrand').value;
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        const statusFilter = document.getElementById('filterStatus').value;
+
+        tbody.innerHTML = '';
+
+        let filtered = appData.paints.filter(p => {
+            const matchBrand = brandFilter === 'ALL' || p.brand === brandFilter;
+            const matchSearch = p.code.toLowerCase().includes(search) || p.name.toLowerCase().includes(search) || p.brand.toLowerCase().includes(search);
+            let matchStatus = true;
+            if (statusFilter === 'LOW') matchStatus = p.qty > 0 && p.qty <= 2;
+            if (statusFilter === 'ZERO') matchStatus = p.qty === 0;
+            return matchBrand && matchSearch && matchStatus;
+        });
+
+        // Markaya ve numaraya göre sırala
+        filtered.sort((a, b) => a.brand.localeCompare(b.brand) || a.code.localeCompare(b.code, undefined, {numeric: true}));
+
+        if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8;">Kayıt bulunamadı.</td></tr>`;
+            return;
+        }
+
+        filtered.forEach(p => {
+            const badgeClass = p.qty <= 2 ? 'badge-low' : 'badge-ok';
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>${p.brand}</strong></td>
+                    <td><span style="font-size:1.05rem; font-weight:bold;">${p.code}</span></td>
+                    <td>${p.name}</td>
+                    <td><span class="badge ${badgeClass}">${p.qty} Adet</span></td>
+                    <td>
+                        <div class="stock-actions">
+                            <button class="btn-sm btn-minus" onclick="changeStock(${p.id}, -1)" title="1 Adet Kullanıldı (Eksilt)">-1</button>
+                            <button class="btn-sm btn-plus" onclick="changeStock(${p.id}, 1)" title="1 Adet Ekle">+1</button>
+                        </div>
+                    </td>
+                    <td>
+                        <button class="btn-sm btn-del" onclick="deletePaint(${p.id})">Sil</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    // Marka Yönetimi Tablosu
+    function renderBrandTable() {
+        const tbody = document.getElementById('brandTableBody');
+        tbody.innerHTML = '';
+        appData.brands.forEach(brand => {
+            const brandPaints = appData.paints.filter(p => p.brand === brand);
+            const totalQty = brandPaints.reduce((sum, p) => sum + p.qty, 0);
+            tbody.innerHTML += `
+                <tr>
+                    <td><strong>${brand}</strong></td>
+                    <td>${brandPaints.length} Farklı Numara</td>
+                    <td><strong>${totalQty} Tüp</strong></td>
+                    <td><button class="btn-sm btn-del" onclick="deleteBrand('${brand}')">Markayı Sil</button></td>
+                </tr>
+            `;
+        });
+    }
+
+    // Aylık Rapor Oluşturma
+    function renderReport() {
+        const picker = document.getElementById('reportMonthPicker');
+        if (!picker.value) {
+            picker.value = new Date().toISOString().slice(0, 7);
+        }
+        const selectedMonth = picker.value;
+
+        const monthLogs = appData.logs.filter(l => l.yearMonth === selectedMonth);
+        
+        const totalIn = monthLogs.filter(l => l.type === 'IN').reduce((s, l) => s + l.qty, 0);
+        const totalOut = monthLogs.filter(l => l.type === 'OUT').reduce((s, l) => s + l.qty, 0);
+        const net = totalIn - totalOut;
+
+        document.getElementById('repInTotal').innerText = `+${totalIn} Tüp`;
+        document.getElementById('repOutTotal').innerText = `-${totalOut} Tüp`;
+        document.getElementById('repNetTotal').innerText = `${net >= 0 ? '+' : ''}${net} Tüp`;
+
+        // Numara Bazlı Aylık Gruplama
+        const summaryMap = {};
+        monthLogs.forEach(log => {
+            const key = `${log.brand}__${log.code}`;
+            if (!summaryMap[key]) {
+                const currentPaint = appData.paints.find(p => p.brand === log.brand && p.code === log.code);
+                summaryMap[key] = {
+                    brand: log.brand,
+                    code: log.code,
+                    name: log.name,
+                    inQty: 0,
+                    outQty: 0,
+                    currentStock: currentPaint ? currentPaint.qty : 0
+                };
+            }
+            if (log.type === 'IN') summaryMap[key].inQty += log.qty;
+            if (log.type === 'OUT') summaryMap[key].outQty += log.qty;
+        });
+
+        const summaryBody = document.getElementById('monthlySummaryBody');
+        summaryBody.innerHTML = '';
+        const summaryList = Object.values(summaryMap);
+
+        if (summaryList.length === 0) {
+            summaryBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8;">Bu ay için hareket kaydı bulunmuyor.</td></tr>`;
+        } else {
+            summaryList.forEach(item => {
+                summaryBody.innerHTML += `
+                    <tr>
+                        <td><strong>${item.brand}</strong></td>
+                        <td><strong>${item.code}</strong></td>
+                        <td>${item.name}</td>
+                        <td style="color: var(--success); font-weight:bold;">+${item.inQty}</td>
+                        <td style="color: var(--danger); font-weight:bold;">-${item.outQty}</td>
+                        <td><strong>${item.currentStock} Adet</strong></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Günlük İşlem Logları
+        const logBody = document.getElementById('transactionLogBody');
+        logBody.innerHTML = '';
+        if (monthLogs.length === 0) {
+            logBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:#94a3b8;">Kayıt yok.</td></tr>`;
+        } else {
+            monthLogs.forEach(l => {
+                const isIn = l.type === 'IN';
+                logBody.innerHTML += `
+                    <tr>
+                        <td>${l.date}</td>
+                        <td><span class="badge ${isIn ? 'badge-in' : 'badge-out'}">${isIn ? 'GİRİŞ (+)' : 'ÇIKIŞ (-)'}</span></td>
+                        <td>${l.brand}</td>
+                        <td><strong>${l.code}</strong> (${l.name})</td>
+                        <td><strong>${l.qty} Adet</strong></td>
+                        <td>${l.note}</td>
+                    </tr>
+                `;
+            });
+        }
+    }
+
+    // Yedek Alma (JSON İndir)
+    function exportData() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData));
+        const downloadAnchor = document.createElement('a');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `Salon_Hidayet_Stok_Yedek_${dateStr}.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+    }
+
+    // Yedek Yükleme
+    function importData(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const imported = JSON.parse(e.target.result);
+                if (imported.brands && imported.paints && imported.logs) {
+                    appData = imported;
+                    saveData();
+                    alert("Yedek başarıyla yüklendi!");
+                } else {
+                    alert("Geçersiz yedek dosyası!");
+                }
+            } catch (err) {
+                alert("Dosya okunamadı!");
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    // İlk Açılışta Çalıştır
+    updateAllUI();
+</script>
+
+</body>
+</html>
